@@ -1,67 +1,42 @@
-﻿using AdventureGame;
+using static AdventureGame.Room;
+
+namespace AdventureGame;
 
 public class Program
 {
-	public const string NORTH = "NORTH";
-	public const string SOUTH = "SOUTH";
-	public const string EAST = "EAST";
-	public const string WEST = "WEST";
-	public const string GO = "GO";
-	public const string LOOK = "LOOK";
 	public const string QUIT = "QUIT";
+	public const string LOOK = "LOOK";
+	public const string GO = "GO";
 
 	public static void Main()
 	{
-		Room entrance = new Room(
-				"Entrance",
-				"A dry stone chamber with daylight spilling through the doorway.");
-
-		Room gallery = new Room(
-				"Gallery",
-				"A long gallery lined with faded banners.");
-
-		Room archive = new Room(
-				"Archive",
-				"An archive whose shelves hold dust-covered chronicles.");
+		Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
+		Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
+		Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.");
 
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
-
-		gallery.Description =
-				"A long gallery with a freshly opened skylight.";
 
 		Player player = new Player(entrance);
 
 		Console.WriteLine("Adventure Game — Movement Lab");
 		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {QUIT}.");
 
-		PrintRoom(player.CurrentRoom);
+		ShowRoom(player.CurrentRoom);
 
 		while (true)
 		{
 			Console.Write("> ");
 
-			string? input = Console.ReadLine();
+			string normalized = NormalizeInput(Console.ReadLine());
 
-			if (input is null)
+			if (normalized.Length == 0)
 			{
-				Console.WriteLine("Input ended. Closing the game.");
-				break;
-			}
-
-			string trimmed = input.Trim().ToUpperInvariant();
-
-			if (trimmed.Length == 0)
-			{
-				Console.WriteLine(
-						$"Enter {GO} <direction>, {LOOK}, or {QUIT}.");
+				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, or {QUIT}.");
 				continue;
 			}
 
-			string[] words = trimmed.Split(
-					(char[]?)null,
-					StringSplitOptions.RemoveEmptyEntries);
-
+			string[] words = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 			string command = words[0];
 
 			if (command == QUIT)
@@ -84,7 +59,7 @@ public class Program
 					continue;
 				}
 
-				PrintRoom(player.CurrentRoom);
+				ShowRoom(player.CurrentRoom);
 				continue;
 			}
 
@@ -92,49 +67,41 @@ public class Program
 			{
 				if (words.Length != 2)
 				{
-					Console.WriteLine(
-							$"Use {GO} followed by one direction: {NORTH}, {SOUTH}, {EAST}, or {WEST}.");
+					Console.WriteLine($"Use {GO} followed by one direction: {NORTH}, {SOUTH}, {EAST}, or {WEST}.");
 					continue;
 				}
 
-				bool moved = player.TryMove(
-						words[1],
-						out string message);
-
+				string direction = words[1];
+				bool moved = player.TryMove(direction, out string message);
 				Console.WriteLine(message);
 
 				if (moved)
 				{
-					PrintRoom(player.CurrentRoom);
+					ShowRoom(player.CurrentRoom);
 				}
 				else
 				{
-					Console.WriteLine(
-							$"You remain in {player.CurrentRoom.Name}.");
+					Console.WriteLine($"You remain in {player.CurrentRoom.Name}.");
 				}
 
 				continue;
 			}
 
-			Console.WriteLine(
-					$"Unknown command. Use {GO} <direction>, {LOOK}, or {QUIT}.");
+			Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, or {QUIT}.");
 		}
 	}
 
-	public static void PrintRoom(Room room)
+	public static string NormalizeInput(string? input)
+	{
+		return input?.Trim().ToUpperInvariant() ?? QUIT;
+	}
+
+	public static void ShowRoom(Room room)
 	{
 		Console.WriteLine($"{room.Name}: {room.Description}");
-
-		Console.WriteLine(
-				$"  {NORTH}: {room.North?.Name ?? "(none)"}");
-
-		Console.WriteLine(
-				$"  {SOUTH}: {room.South?.Name ?? "(none)"}");
-
-		Console.WriteLine(
-				$"  {EAST}: {room.East?.Name ?? "(none)"}");
-
-		Console.WriteLine(
-				$"  {WEST}: {room.West?.Name ?? "(none)"}");
+		Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
+		Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
+		Console.WriteLine($"   {EAST}: {room.East?.Name ?? "(none)"}");
+		Console.WriteLine($"   {WEST}: {room.West?.Name ?? "(none)"}");
 	}
 }

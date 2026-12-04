@@ -1,9 +1,12 @@
-using static Program;
-
 namespace AdventureGame;
 
 public class Room
 {
+	public const string NORTH = "NORTH";
+	public const string SOUTH = "SOUTH";
+	public const string EAST = "EAST";
+	public const string WEST = "WEST";
+
 	public string Name { get; }
 	public string Description { get; set; }
 
@@ -30,65 +33,50 @@ public class Room
 		};
 	}
 
-	public void Connect(string direction, Room neighbor)
+	public static string GetReciprocalDirection(string direction)
 	{
-		string opposite = direction switch
+		return direction switch
 		{
 			NORTH => SOUTH,
 			SOUTH => NORTH,
 			EAST => WEST,
 			WEST => EAST,
-			_ => throw new ArgumentException(
-					$"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.",
-					nameof(direction))
+			_ => throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction))
 		};
+	}
 
-		if (ReferenceEquals(this, neighbor))
+	public void Connect(string direction, Room room)
+	{
+		ArgumentNullException.ThrowIfNull(room, nameof(room));
+
+		if (ReferenceEquals(this, room))
 		{
-			throw new InvalidOperationException(
-					"A room cannot be its own neighbor.");
+			throw new InvalidOperationException("A room cannot be its own neighbor.");
 		}
 
-		Room? currentHere = GetNeighbor(direction);
-		Room? currentThere = neighbor.GetNeighbor(opposite);
+		string reciprocalDirection = GetReciprocalDirection(direction);
 
-		if ((currentHere is not null &&
-				 !ReferenceEquals(currentHere, neighbor)) ||
-				(currentThere is not null &&
-				 !ReferenceEquals(currentThere, this)))
+		Room? thereFromHere = this.GetNeighbor(direction);
+		Room? hereFromThere = room.GetNeighbor(reciprocalDirection);
+
+		if (thereFromHere is not null || hereFromThere is not null)
 		{
-			throw new InvalidOperationException(
-					"One of these exits is already connected.");
+			throw new InvalidOperationException("One or both rooms have a preexisting connection.");
 		}
 
-		SetNeighbor(direction, neighbor);
-		neighbor.SetNeighbor(opposite, this);
+		this.SetNeighbor(direction, room);
+		room.SetNeighbor(reciprocalDirection, this);
 	}
 
 	private void SetNeighbor(string direction, Room neighbor)
 	{
 		switch (direction)
 		{
-			case NORTH:
-				North = neighbor;
-				break;
-
-			case SOUTH:
-				South = neighbor;
-				break;
-
-			case EAST:
-				East = neighbor;
-				break;
-
-			case WEST:
-				West = neighbor;
-				break;
-
-			default:
-				throw new ArgumentException(
-						"Use a cardinal direction.",
-						nameof(direction));
+			case NORTH: North = neighbor; break;
+			case SOUTH: South = neighbor; break;
+			case EAST: East = neighbor; break;
+			case WEST: West = neighbor; break;
+			default: throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction));
 		}
 	}
 }
