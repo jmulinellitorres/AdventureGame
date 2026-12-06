@@ -1,4 +1,4 @@
-using static AdventureGame.ICommand;
+﻿using static AdventureGame.ICommand;
 using static AdventureGame.Room;
 using System.Collections.Generic;
 
@@ -20,8 +20,19 @@ public class Program
 		Room storage = new Room("Storage", "A small storeroom with stacked wooden crates.");
 		Room workshop = new Room("Workshop", "A quiet workshop lined with tools and benches.");
 		Room innerHall = new Room("Inner Hall", "A quiet hall behind the workshop.");
+
 		gallery.Connect(EAST, storage);
 		workshop.Connect(EAST, innerHall);
+
+		Door woodenDoor = new Door("Wooden Door");
+		workshop.AttachDoor(EAST, woodenDoor);
+
+		Item chestKey = new Item("Chest Key", "A small brass key with a carved handle.");
+		Item treasure = new Item("Treasure", "An ornate golden relic worth the journey.");
+		TreasureChest chest = new TreasureChest("Treasure Chest", chestKey, treasure);
+
+		innerHall.PlaceItem(chestKey);
+		innerHall.PlaceChest(chest);
 
 		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
 		Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
@@ -41,7 +52,7 @@ public class Program
 		gallery.AttachDoor(EAST, ironDoor);
 
 		Lever lever = new Lever("Lever", storage, workshop, NORTH);
-		storage.PlaceLever(lever);
+		storage.PlaceInteractable(lever);
 
 		Goblin goblin = new Goblin("Goblin", EAST);
 		workshop.PlaceGoblin(goblin);
@@ -56,20 +67,20 @@ public class Program
 
 		IReadOnlyList<ICommand> commands = new ICommand[]
 		{
-			new GoCommand(),
-			new LookCommand(),
-			new TakeCommand(),
-			new DropCommand(),
-			new InventoryCommand(),
-			new UseCommand(),
-			new OpenCommand(),
-			new InteractCommand()
+						new GoCommand(),
+						new LookCommand(),
+						new TakeCommand(),
+						new DropCommand(),
+						new InventoryCommand(),
+						new UseCommand(),
+						new OpenCommand(),
+						new InteractCommand()
 		};
 
-		Console.WriteLine("Adventure Game — Specialized Item Use");
+		Console.WriteLine("Adventure Game — Treasure and Victory");
 		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-			$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-			$"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
+				$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
+				$"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
 
 		Program.ShowRoom(player);
 
@@ -81,8 +92,8 @@ public class Program
 			if (normalized.Length == 0)
 			{
 				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-					$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-					$"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
+						$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
+						$"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
 				continue;
 			}
 
@@ -107,8 +118,8 @@ public class Program
 			if (selected is null)
 			{
 				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-					$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-					$"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
+						$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
+						$"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
 				continue;
 			}
 
@@ -119,12 +130,14 @@ public class Program
 			}
 
 			bool interrupted = false;
+
 			if (!HasLight(player))
 			{
 				bool safeRetreat = verb == GO && target == player.ReturnDirection;
+
 				bool safeLampReactivation = verb == USE &&
-					UseCommand.TryParseArguments(target, out string itemName, out string? targetName) &&
-					targetName is null && player.FindItem(itemName) is Lamp p_lamp && !p_lamp.IsOn;
+						UseCommand.TryParseArguments(target, out string itemName, out string? targetName) &&
+						targetName is null && player.FindItem(itemName) is Lamp p_lamp && !p_lamp.IsOn;
 
 				if (!safeRetreat && !safeLampReactivation)
 				{
@@ -142,6 +155,12 @@ public class Program
 
 			if (player.IsDefeated)
 			{
+				break;
+			}
+
+			if (player.Carries(treasure))
+			{
+				Console.WriteLine("You recovered the Treasure. Victory!");
 				break;
 			}
 		}
@@ -168,6 +187,7 @@ public class Program
 	public static bool HasLight(Player player)
 	{
 		Room room = player.CurrentRoom;
+
 		return room.IsLit ||
 				player.Inventory.OfType<Lamp>().Any(lamp => lamp.IsOn) ||
 				room.Items.OfType<Lamp>().Any(lamp => lamp.IsOn);
@@ -182,6 +202,7 @@ public class Program
 		}
 
 		Room room = player.CurrentRoom;
+
 		Console.WriteLine($"{room.Name}: {room.Description}");
 		Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
 		Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
@@ -209,15 +230,20 @@ public class Program
 			}
 		}
 
-		foreach (Lever lever in room.Levers)
+		foreach (IInteractable interactable in room.Interactables)
 		{
-			string state = lever.IsActivated ? "activated" : "inactive";
-			Console.WriteLine($"  Mechanism: {lever.Name} ({state})");
+			Console.WriteLine($"  Mechanism: {interactable.Name} ({interactable.Status})");
 		}
 
 		foreach (Goblin goblin in room.Goblins)
 		{
 			Console.WriteLine($"  Creature: {goblin.Name}");
+		}
+
+		if (room.Chest is TreasureChest chest)
+		{
+			string state = chest.IsOpen ? "open" : chest.IsLocked ? "locked" : "closed";
+			Console.WriteLine($"  Container: {chest.Name} ({state})");
 		}
 	}
 
